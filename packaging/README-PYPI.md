@@ -99,4 +99,4 @@ as recorded in each manifest entry's provenance.
 
 Source: https://github.com/Hogathos/paideia
 
-mcp-name: io.github.hogathos/paideia
+mcp-name: io.github.Hogathos/paideia
