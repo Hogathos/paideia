@@ -1,5 +1,7 @@
 # Paideia
 
+By Hogathos. The shelf is Seneca and Miriam Kyselo. This is the learning-from-texts Paideia, not the exam-preparation one; no affiliation.
+
 An MCP tutor that speaks only from a stocked shelf.
 
 Paideia lets an AI hold a conversation with an author, Seneca,
@@ -18,7 +20,26 @@ check every claim it makes against the shelf it came from.
 
 ## Point your agent at it
 
-Clone this repo and register the server in your MCP client:
+Three routes, easiest first.
+
+**From PyPI, with uvx:**
+
+```json
+{
+  "mcpServers": {
+    "paideia": {
+      "command": "uvx",
+      "args": ["paideia-mcp"]
+    }
+  }
+}
+```
+
+**As a bundle:** download the `.mcpb` from the [latest release](https://github.com/Hogathos/paideia/releases/latest) and install it in a client that accepts MCP bundles.
+
+**From the registry:** Paideia is listed in the official MCP Registry as `io.github.Hogathos/paideia`; clients that browse the registry can install it from there.
+
+**From source:** clone this repo and register the server in your MCP client:
 
 ```json
 {
