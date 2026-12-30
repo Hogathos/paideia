@@ -79,6 +79,13 @@ translation, extracted from the Internet Archive OCR into
 unverified, awaiting a keeper's sittings). The store
 (`passages.jsonl`) ships empty by design.
 
+Miriam Kyselo's shelf is stocked as well, the second
+stocked author: four of her five works ship as texts under
+the licenses printed in them (the book, *The Relational
+Mind*, verbatim under its CC BY-NC-ND terms; the papers
+under CC BY). The fifth, her Open MIND commentary, ships
+as an entry only; its file carries no license statement.
+
 Beyond the starter shelf, the model is bring-your-own-
 corpus: stock your own shelf, in the manifest's format,
 under your own provenance. The keeper's personal corpus
