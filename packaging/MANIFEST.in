@@ -1,0 +1,3 @@
+include LICENSE
+recursive-include src/paideia_mcp *.jsonl
+graft src/paideia_mcp/kyselo

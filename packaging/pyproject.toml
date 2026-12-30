@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "paideia-mcp"
+version = "0.1.0"
+description = "Paideia: an MCP tutor that speaks only from a stocked shelf of held texts, and refuses by name where the shelf is empty."
+readme = "README-PYPI.md"
+requires-python = ">=3.9"
+license = "AGPL-3.0-only"
+authors = [
+    { name = "Charles Brugh" },
+]
+keywords = ["mcp", "model-context-protocol", "tutor", "education", "corpus", "pedagogy"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Education",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Education",
+]
+dependencies = []
+
+[project.scripts]
+paideia-mcp = "paideia_mcp.server:main"
+
+[project.urls]
+Homepage = "https://github.com/Hogathos/paideia"
+Repository = "https://github.com/Hogathos/paideia"
+Issues = "https://github.com/Hogathos/paideia/issues"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+paideia_mcp = ["*.jsonl", "kyselo/*"]

@@ -1,0 +1,43 @@
+name: publish-pypi
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Assemble build tree
+        run: |
+          mkdir -p build-src/src/paideia_mcp
+          cp packaging/pyproject.toml packaging/MANIFEST.in packaging/README-PYPI.md build-src/
+          cp LICENSE build-src/LICENSE
+          cp server.py retriever.py build-src/src/paideia_mcp/
+          cp manifest.jsonl seneca-staging.jsonl passages.jsonl gap-register.jsonl greeting-ledger.jsonl build-src/src/paideia_mcp/
+          cp -r kyselo build-src/src/paideia_mcp/kyselo
+          cat > build-src/src/paideia_mcp/__init__.py <<'PYEOF'
+          """Paideia: an MCP tutor that speaks only from a stocked shelf."""
+          __version__ = "0.1.0"
+          PYEOF
+
+      - name: Build sdist and wheel
+        run: |
+          python -m pip install --upgrade build
+          python -m build --outdir dist build-src
+
+      - name: Publish to PyPI (trusted publishing)
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist
