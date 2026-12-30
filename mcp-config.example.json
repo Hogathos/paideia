@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "paideia": {
+      "command": "python3",
+      "args": [
+        "server.py",
+        "--root",
+        "/path/to/paideia"
+      ]
+    }
+  }
+}
