@@ -20,7 +20,7 @@ check every claim it makes against the shelf it came from.
 
 ## Point your agent at it
 
-Three routes, easiest first.
+Three install routes, easiest first, and a source route after them.
 
 **From PyPI, with uvx:**
 
