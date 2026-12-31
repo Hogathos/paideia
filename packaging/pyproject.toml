@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "paideia-mcp"
-version = "0.1.1"
+version = "0.1.2"
 description = "Paideia: an MCP tutor that speaks only from a stocked shelf of held texts, and refuses by name where the shelf is empty."
 readme = "README-PYPI.md"
 requires-python = ">=3.9"
