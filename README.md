@@ -58,6 +58,21 @@ stdio. Its root is the `--root` argument, else the
 script sits in. The repo root is a working package as it
 stands.
 
+The registers are kept apart from the shelf. `append_gap`
+and `next_greeting` write durable state (the gap register
+and the greeting ledger), so they do not live in the package
+folder, which a package manager may clear, upgrade, or
+reinstall away. They live in a per-user state folder
+(`%LOCALAPPDATA%\Paideia` on Windows,
+`~/Library/Application Support/Paideia` on macOS,
+`$XDG_STATE_HOME/paideia` or `~/.local/state/paideia` on
+Linux). When a root is given on purpose (`--root` or
+`PAIDEIA_ROOT`), the registers live beside it instead, in
+that folder of yours; `--state-root` (or `PAIDEIA_STATE`)
+names the state folder outright. Registers filed under the
+old default are carried into the state folder on first run,
+and the originals are left where they were.
+
 The agent gets six tools, all served by `retriever.py`,
 which is the single source of behavior; the server returns
 what the retriever prints, and a refusal comes back as a

@@ -47,12 +47,26 @@ The server's root is its `--root` argument, else the
 `PAIDEIA_ROOT` environment variable, else the installed
 package folder, which ships with a stocked starter shelf.
 To work from your own stocked shelf copy, pass `--root`
-(or set `PAIDEIA_ROOT`) to a writable folder holding the
-package's registers:
+(or set `PAIDEIA_ROOT`) to the folder holding it:
 
 ```
 paideia-mcp --root /path/to/your-shelf
 ```
+
+The registers are kept apart from the shelf. `append_gap`
+and `next_greeting` write durable state (the gap register
+and the greeting ledger), so they do not live in the package
+folder, which a package manager may clear, upgrade, or
+reinstall away. They live in a per-user state folder
+(`%LOCALAPPDATA%\Paideia` on Windows,
+`~/Library/Application Support/Paideia` on macOS,
+`$XDG_STATE_HOME/paideia` or `~/.local/state/paideia` on
+Linux). When a root is given on purpose (`--root` or
+`PAIDEIA_ROOT`), the registers live beside it instead, in
+that folder of yours; `--state-root` (or `PAIDEIA_STATE`)
+names the state folder outright. Registers filed under the
+old default are carried into the state folder on first run,
+and the originals are left where they were.
 
 The agent gets six tools, all served by the retriever,
 which is the single source of behavior; the server returns
