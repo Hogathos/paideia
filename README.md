@@ -141,7 +141,7 @@ Shelf texts are under the terms their provenance records
 - `manifest.jsonl`, `seneca-staging.jsonl`,
   `passages.jsonl`, `gap-register.jsonl`,
   `greeting-ledger.jsonl`: the package's registers.
-- `tests/`: the suite (38 tests). Run `pytest` from the
+- `tests/`: the suite. Run `pytest` from the
   root.
 
 ## Support
