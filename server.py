@@ -13,9 +13,18 @@ not in the store.
 Standard library only, like the retriever. Protocol: newline-
 delimited JSON-RPC 2.0 on stdio, per the MCP stdio transport.
 
-Usage: server.py [--root DIR]
-The package folder defaults to this script's own directory, or
-to the PAIDEIA_ROOT environment variable when set.
+Usage: server.py [--root DIR] [--state-root DIR]
+The package folder is the --root argument, else the
+PAIDEIA_ROOT environment variable, else this script's own
+directory. The registers (the gap register and the greeting
+ledger) are durable state and do not follow the package into
+package-manager territory: they live in the --state-root
+folder (else the PAIDEIA_STATE environment variable), else
+beside a package folder the user set on purpose, else in the
+per-user state folder for the platform. The retriever's
+resolve_state_root states the order; the retriever prepares
+the state folder on first use and adopts registers left at
+the old default.
 """
 import argparse
 import contextlib
@@ -198,13 +207,22 @@ def handle(pkg, msg):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="server.py")
-    ap.add_argument("--root",
-                    default=os.environ.get("PAIDEIA_ROOT")
-                    or str(HERE),
-                    help="package folder (default: this script's "
-                         "folder, or $PAIDEIA_ROOT)")
+    ap.add_argument("--root", default=None,
+                    help="package folder (default: $PAIDEIA_ROOT, "
+                         "else this script's folder)")
+    ap.add_argument("--state-root", default=None,
+                    help="folder for the registers (default: "
+                         "$PAIDEIA_STATE; beside an explicit "
+                         "--root; else the per-user state folder)")
     args = ap.parse_args(argv)
-    pkg = retriever.Package(args.root)
+    root_explicit = bool(args.root or os.environ.get("PAIDEIA_ROOT"))
+    root = args.root or os.environ.get("PAIDEIA_ROOT") or str(HERE)
+    state_override = args.state_root or os.environ.get("PAIDEIA_STATE")
+    state_root, adopt_from = retriever.resolve_state_root(
+        root, root_explicit=root_explicit,
+        state_override=state_override, script_dir=HERE)
+    pkg = retriever.Package(root, state_root=state_root,
+                            adopt_from=adopt_from)
     for line in sys.stdin:
         line = line.strip()
         if not line:

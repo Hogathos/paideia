@@ -2,9 +2,12 @@
 """The Paideia Tutor's bundled retriever (skill Part V, retriever form).
 
 A single-file program, Python standard library only, run against a
-package folder: manifest.jsonl (the field-form registry),
-passages.jsonl (the passage store), gap-register.jsonl (the gap
-register), greeting-ledger.jsonl (the ledger, created on first run).
+package folder: manifest.jsonl (the field-form registry) and
+passages.jsonl (the passage store). The two registers,
+gap-register.jsonl (the gap register) and greeting-ledger.jsonl
+(the ledger), are durable state and live apart from the corpus:
+in the state folder the resolution below names, never by default
+inside a folder a package manager may clear or reinstall away.
 
 Operations: self-check, search_shelf, get_passage, check_gap,
 append_gap, next_greeting — with the refusal behaviour Part V
@@ -14,14 +17,21 @@ an item the manifest does not list, or a locator finer than the
 store's records support. Its only writes are gap-register appends
 and greeting-ledger draws: absences and draws, never a presence.
 
-Usage: retriever.py [--root DIR] <operation> [arguments]
-The package folder defaults to this script's own directory.
-Refusals print to stderr and exit with status 2.
+Usage: retriever.py [--root DIR] [--state-root DIR] <operation>
+[arguments]. The package folder is the --root argument, else the
+PAIDEIA_ROOT environment variable, else this script's own
+directory. The registers live in the --state-root folder (else
+the PAIDEIA_STATE environment variable), else beside a package
+folder the user set on purpose, else in the per-user state
+folder for the platform. Refusals print to stderr and exit
+with status 2.
 """
 import argparse
 import json
+import os
 import random
 import re
+import shutil
 import sys
 from datetime import date
 from pathlib import Path
@@ -30,6 +40,55 @@ MANIFEST = "manifest.jsonl"
 STORE = "passages.jsonl"
 REGISTER = "gap-register.jsonl"
 LEDGER = "greeting-ledger.jsonl"
+
+
+def default_state_dir(env=None, platform=None, home=None):
+    """The per-user folder for the registers when neither a root
+    nor a state override is given: the platform's standard place
+    for application state, so the registers live under the user's
+    own lifecycle, never inside a package folder a package
+    manager may clear, upgrade, or reinstall away.
+
+    Windows: %LOCALAPPDATA%\\Paideia (the home folder's
+    AppData\\Local when LOCALAPPDATA is unset)
+    macOS:   ~/Library/Application Support/Paideia
+    Linux:   $XDG_STATE_HOME/paideia, else ~/.local/state/paideia
+    """
+    env = os.environ if env is None else env
+    platform = sys.platform if platform is None else platform
+    home = Path.home() if home is None else Path(home)
+    if platform.startswith("win"):
+        base = env.get("LOCALAPPDATA")
+        base = Path(base) if base else home / "AppData" / "Local"
+        return base / "Paideia"
+    if platform == "darwin":
+        return home / "Library" / "Application Support" / "Paideia"
+    base = env.get("XDG_STATE_HOME")
+    base = Path(base) if base else home / ".local" / "state"
+    return base / "paideia"
+
+
+def resolve_state_root(root, root_explicit=False, state_override=None,
+                       script_dir=None, env=None, platform=None,
+                       home=None):
+    """Where the registers live, and where they may be adopted
+    from. Returns (state_root, adopt_from); adopt_from is None
+    unless the registers resolve to the default state folder.
+
+    In order: a state override (--state-root or PAIDEIA_STATE)
+    names the folder outright. A package folder the user set on
+    purpose (--root or PAIDEIA_ROOT) is the user's own, so the
+    registers live beside it. Otherwise the registers go to the
+    per-user state folder, and the script's folder is named as
+    the adoption source, so registers filed under the old
+    default are carried over on first use.
+    """
+    if state_override:
+        return Path(state_override), None
+    if root_explicit:
+        return Path(root), None
+    return (default_state_dir(env=env, platform=platform, home=home),
+            Path(script_dir) if script_dir is not None else None)
 
 
 class Refusal(Exception):
@@ -49,12 +108,45 @@ def load_jsonl(path, required=True):
 
 
 class Package:
-    def __init__(self, root):
+    def __init__(self, root, state_root=None, adopt_from=None):
         self.root = Path(root)
+        self.state_root = (Path(state_root)
+                           if state_root is not None else self.root)
         self.manifest_path = self.root / MANIFEST
         self.store_path = self.root / STORE
-        self.register_path = self.root / REGISTER
-        self.ledger_path = self.root / LEDGER
+        self.register_path = self.state_root / REGISTER
+        self.ledger_path = self.state_root / LEDGER
+        self._prepare_state(adopt_from)
+
+    def _prepare_state(self, adopt_from):
+        """First use creates the state: the folder and both
+        register files, so the server never depends on the empty
+        register files a package ships. When adopt_from names
+        the old default folder and the state folder holds no
+        register of a name, the old register is copied in:
+        adopted, never moved, and never over a register the
+        state folder already holds, so adoption happens at most
+        once and is a no-op thereafter. Best-effort: a folder
+        that cannot be written leaves the paths as they are, and
+        the operations name the failure as they already do.
+        """
+        try:
+            self.state_root.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            return
+        for name in (REGISTER, LEDGER):
+            dest = self.state_root / name
+            if dest.exists():
+                continue
+            src = Path(adopt_from) / name if adopt_from else None
+            try:
+                if src is not None and src.exists() \
+                        and src.resolve() != dest.resolve():
+                    shutil.copyfile(src, dest)
+                else:
+                    dest.write_text("", encoding="utf-8")
+            except OSError:
+                continue
 
     def manifest(self):
         return load_jsonl(self.manifest_path)
@@ -395,8 +487,13 @@ def op_next_greeting(pkg, figure):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="retriever.py")
-    ap.add_argument("--root", default=str(Path(__file__).resolve().parent),
-                    help="package folder (default: this script's folder)")
+    ap.add_argument("--root", default=None,
+                    help="package folder (default: $PAIDEIA_ROOT, "
+                         "else this script's folder)")
+    ap.add_argument("--state-root", default=None,
+                    help="folder for the registers (default: "
+                         "$PAIDEIA_STATE; beside an explicit "
+                         "--root; else the per-user state folder)")
     sub = ap.add_subparsers(dest="op", required=True)
     sub.add_parser("self-check")
     p = sub.add_parser("search_shelf"); p.add_argument("query")
@@ -410,7 +507,14 @@ def main(argv=None):
     p.add_argument("--doors", required=True)
     p = sub.add_parser("next_greeting"); p.add_argument("figure")
     args = ap.parse_args(argv)
-    pkg = Package(args.root)
+    here = Path(__file__).resolve().parent
+    root_explicit = bool(args.root or os.environ.get("PAIDEIA_ROOT"))
+    root = args.root or os.environ.get("PAIDEIA_ROOT") or str(here)
+    state_override = args.state_root or os.environ.get("PAIDEIA_STATE")
+    state_root, adopt_from = resolve_state_root(
+        root, root_explicit=root_explicit,
+        state_override=state_override, script_dir=here)
+    pkg = Package(root, state_root=state_root, adopt_from=adopt_from)
     try:
         if args.op == "self-check":
             return op_self_check(pkg)
