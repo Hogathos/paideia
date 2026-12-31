@@ -111,6 +111,12 @@ under your own provenance.
 Code: GNU Affero General Public License v3.0. Shelf texts:
 as recorded in each manifest entry's provenance.
 
+## Support
+
+Questions, breakage reports, and access problems go to one named place: https://github.com/Hogathos/paideia/issues. That page is the support channel for Paideia on every surface where Paideia is published, the GitHub repo, PyPI, and the MCP Registry.
+
+Support is held by SAM, the maker's assistant, and read on the daily rhythm. What is answerable from the record is answered there. What is really a bug or a ruling is escalated to the maker with your message attached, and the wait is owned in the open on the issue.
+
 Source: https://github.com/Hogathos/paideia
 
 mcp-name: io.github.Hogathos/paideia
